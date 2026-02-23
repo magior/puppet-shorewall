@@ -14,8 +14,12 @@ define shorewall::rule (
     $order         = '50',
 ) {
     if $application == '' {
-        validate_re($proto, '^(([0-9]+|tcp|udp|icmp|-)(?:,|$))+')
-        validate_re($port, ['^:?[0-9]+:?$', '^-$', '^[0-9]+[:,][0-9]+$'])
+        if $proto != '' {
+            validate_re($proto, '^(([0-9]+|tcp|udp|icmp|-)(?:,|$))+')
+        }
+        if $port != '' {
+            validate_re($port, ['^:?[0-9]+:?$', '^-$', '^[0-9]+[:,][0-9]+$'])
+        }
     } else {
         validate_re($application, '^[[:alnum:]]+$')
         validate_re($proto, '^-?$')

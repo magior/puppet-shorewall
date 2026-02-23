@@ -10,7 +10,9 @@ define shorewall::blacklist (
     $port          = [],
     $order         = '50',
 ) {
-    validate_re($proto, '^([0-9]+|tcp|udp|-)$')
+    if $proto != '' {
+        validate_re($proto, '^([0-9]+|tcp|udp|-)$')
+    }
 
     include shorewall::defaults
 
