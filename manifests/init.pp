@@ -5,6 +5,7 @@ class shorewall (
     $ipv6                = false,
     $ipv4_tunnels        = false,
     $ipv6_tunnels        = false,
+    $ipv4_masq           = true,
     $default_policy      = 'REJECT',
     $ip_forwarding       = false,
     $traffic_control     = false,
@@ -50,20 +51,27 @@ class shorewall (
             notify  => Service['shorewall'],
         }
 
-        concat { [
-                '/etc/shorewall/zones',
-                '/etc/shorewall/interfaces',
-                '/etc/shorewall/policy',
-                '/etc/shorewall/rules',
-                "/etc/shorewall/${blacklist_filename}",
-                '/etc/shorewall/masq',
-                '/etc/shorewall/proxyarp',
-                '/etc/shorewall/hosts',
-                "/etc/shorewall/${mangle_filename}",
-                '/etc/shorewall/routestopped',
-                '/etc/shorewall/conntrack',
-                '/etc/shorewall/stoppedrules'
-            ]:
+        $ipv4_concat_targets = [
+            '/etc/shorewall/zones',
+            '/etc/shorewall/interfaces',
+            '/etc/shorewall/policy',
+            '/etc/shorewall/rules',
+            "/etc/shorewall/${blacklist_filename}",
+            '/etc/shorewall/proxyarp',
+            '/etc/shorewall/hosts',
+            "/etc/shorewall/${mangle_filename}",
+            '/etc/shorewall/routestopped',
+            '/etc/shorewall/conntrack',
+            '/etc/shorewall/stoppedrules',
+        ]
+
+        if $ipv4_masq {
+            $ipv4_concat_targets_real = $ipv4_concat_targets + ['/etc/shorewall/masq']
+        } else {
+            $ipv4_concat_targets_real = $ipv4_concat_targets
+        }
+
+        concat { $ipv4_concat_targets_real:
             mode   => '0644',
             notify => Service['shorewall'],
         }
@@ -142,11 +150,18 @@ class shorewall (
             }
         }
 
-        # ipv4 masquerading
-        concat::fragment { 'masq-preamble':
-            order   => '00',
-            target  => '/etc/shorewall/masq',
-            content => "# This file is managed by puppet\n# Changes will be lost\n",
+        if $ipv4_masq {
+            # ipv4 masquerading
+            concat::fragment { 'masq-preamble':
+                order   => '00',
+                target  => '/etc/shorewall/masq',
+                content => "# This file is managed by puppet\n# Changes will be lost\n",
+            }
+        } else {
+            file { '/etc/shorewall/masq':
+                ensure => absent,
+                notify => Service['shorewall'],
+            }
         }
 
         # ipv4 proxyarp
