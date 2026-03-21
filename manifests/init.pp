@@ -6,6 +6,7 @@ class shorewall (
     $ipv4_tunnels        = false,
     $ipv6_tunnels        = false,
     $ipv4_masq           = true,
+    $manage_routestopped = false,
     $default_policy      = 'REJECT',
     $ip_forwarding       = false,
     $traffic_control     = false,
@@ -60,7 +61,6 @@ class shorewall (
             '/etc/shorewall/proxyarp',
             '/etc/shorewall/hosts',
             "/etc/shorewall/${mangle_filename}",
-            '/etc/shorewall/routestopped',
             '/etc/shorewall/conntrack',
             '/etc/shorewall/stoppedrules',
         ]
@@ -178,11 +178,23 @@ class shorewall (
             content => "# This file is managed by puppet\n# Changes will be lost\n",
         }
 
-        # ipv4 routestopped
-        concat::fragment { 'routestopped-preamble':
-            order   => '00',
-            target  => '/etc/shorewall/routestopped',
-            content => "# This file is managed by puppet\n# Changes will be lost\n",
+        if $manage_routestopped {
+            concat { '/etc/shorewall/routestopped':
+                mode   => '0644',
+                notify => Service['shorewall'],
+            }
+
+            # ipv4 routestopped
+            concat::fragment { 'routestopped-preamble':
+                order   => '00',
+                target  => '/etc/shorewall/routestopped',
+                content => "# This file is managed by puppet\n# Changes will be lost\n",
+            }
+        } else {
+            file { '/etc/shorewall/routestopped':
+                ensure => absent,
+                notify => Service['shorewall'],
+            }
         }
 
         #ipv4 conntrack
@@ -269,7 +281,6 @@ class shorewall (
                 '/etc/shorewall6/policy',
                 '/etc/shorewall6/rules',
                 "/etc/shorewall6/${blacklist_filename}",
-                '/etc/shorewall6/routestopped',
                 '/etc/shorewall6/conntrack',
                 '/etc/shorewall6/stoppedrules',
             ]:
@@ -344,11 +355,23 @@ class shorewall (
             }
         }
 
-        # ipv6 routestopped
-        concat::fragment { 'routestopped6-preamble':
-            order   => '00',
-            target  => '/etc/shorewall6/routestopped',
-            content => "# This file is managed by puppet\n# Changes will be lost\n",
+        if $manage_routestopped {
+            concat { '/etc/shorewall6/routestopped':
+                mode   => '0644',
+                notify => Service['shorewall6'],
+            }
+
+            # ipv6 routestopped
+            concat::fragment { 'routestopped6-preamble':
+                order   => '00',
+                target  => '/etc/shorewall6/routestopped',
+                content => "# This file is managed by puppet\n# Changes will be lost\n",
+            }
+        } else {
+            file { '/etc/shorewall6/routestopped':
+                ensure => absent,
+                notify => Service['shorewall6'],
+            }
         }
 
         # ipv6 conntrack

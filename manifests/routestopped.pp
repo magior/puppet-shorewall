@@ -10,7 +10,7 @@ define shorewall::routestopped (
     $ipv6         = $::shorewall::ipv6,
     $order        = '50',
 ) {
-    if $ipv4 {
+    if $ipv4 and $::shorewall::manage_routestopped {
         concat::fragment { "routestopped-ipv4-${name}":
             order   => $order,
             target  => '/etc/shorewall/routestopped',
@@ -18,7 +18,7 @@ define shorewall::routestopped (
         }
     }
 
-    if $ipv6 {
+    if $ipv6 and $::shorewall::manage_routestopped {
         concat::fragment { "routestopped-ipv6-${name}":
             order   => $order,
             target  => '/etc/shorewall6/routestopped',
