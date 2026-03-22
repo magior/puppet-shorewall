@@ -6,6 +6,7 @@ class shorewall (
     $ipv4_tunnels        = false,
     $ipv6_tunnels        = false,
     $ipv4_masq           = true,
+    $manage_proxyarp     = true,
     $manage_routestopped = false,
     $default_policy      = 'REJECT',
     $ip_forwarding       = false,
@@ -52,18 +53,23 @@ class shorewall (
             notify  => Service['shorewall'],
         }
 
-        $ipv4_concat_targets = [
+        $ipv4_concat_targets_base = [
             '/etc/shorewall/zones',
             '/etc/shorewall/interfaces',
             '/etc/shorewall/policy',
             '/etc/shorewall/rules',
             "/etc/shorewall/${blacklist_filename}",
-            '/etc/shorewall/proxyarp',
             '/etc/shorewall/hosts',
             "/etc/shorewall/${mangle_filename}",
             '/etc/shorewall/conntrack',
             '/etc/shorewall/stoppedrules',
         ]
+
+        if $manage_proxyarp {
+            $ipv4_concat_targets = $ipv4_concat_targets_base + ['/etc/shorewall/proxyarp']
+        } else {
+            $ipv4_concat_targets = $ipv4_concat_targets_base
+        }
 
         if $ipv4_masq {
             $ipv4_concat_targets_real = $ipv4_concat_targets + ['/etc/shorewall/masq']
@@ -164,11 +170,13 @@ class shorewall (
             }
         }
 
-        # ipv4 proxyarp
-        concat::fragment { 'proxyarp-preamble':
-            order   => '00',
-            target  => '/etc/shorewall/proxyarp',
-            content => "# This file is managed by puppet\n# Changes will be lost\n",
+        if $manage_proxyarp {
+            # ipv4 proxyarp
+            concat::fragment { 'proxyarp-preamble':
+                order   => '00',
+                target  => '/etc/shorewall/proxyarp',
+                content => "# This file is managed by puppet\n# Changes will be lost\n",
+            }
         }
 
         # ipv4 tc rules
